@@ -32,6 +32,7 @@ description: 对给定代码与注释执行"严格证据模式"评审，审查�
 | `references/archetypes.md` | F3.2 伪造行动者图鉴 A–G / F3.3 话术黑名单 | 处决任何条目前 |
 | `references/grading.md` | P0–P3 准入与判级决策链 | 判级前 |
 | `references/output.md` | 正面分析 / 强制自检 / 终局声明 / 核验区 | 写输出前 |
+| `examples/verdicts.md` | 判级判例（P0–P3 各一）+ 处决判例（图鉴 A–G 与 F1–F3 各一） | 判级或处决前可参考，不得复述原文 |
 
 ## 硬性输出要求
 
