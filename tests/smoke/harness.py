@@ -18,6 +18,11 @@ FIXTURES_DIR = ROOT / "tests" / "smoke" / "fixtures"
 ARTIFACTS_DIR = ROOT / "artifacts"
 
 
+def discover_fixtures() -> list[Path]:
+    """发现全部夹具（递归扫描已知扩展名，不写死 Lua）。"""
+    return runner.discover_fixtures(FIXTURES_DIR)
+
+
 def run_fixture(fixture: Path, *, attempts: int = 1, model: str = runner.DEFAULT_MODEL):
     return runner.run_fixture(
         ROOT,
@@ -33,10 +38,10 @@ def run_fixture(fixture: Path, *, attempts: int = 1, model: str = runner.DEFAULT
 
 
 def reports_for(fixture: Path, *, model: str = runner.DEFAULT_MODEL) -> list[str]:
-    safe_model = "".join(
-        c if c.isalnum() or c in "._-" else "_" for c in model
-    )
-    paths = sorted(ARTIFACTS_DIR.glob(f"{fixture.stem}_{safe_model}_*.md"))
+    """读取某夹具的报告；文件名含扩展名，避免跨语言同名夹具互相覆盖。"""
+    safe_model = runner.safe_model_name(model)
+    prefix = runner.artifact_stem(fixture)
+    paths = sorted(ARTIFACTS_DIR.glob(f"{prefix}_{safe_model}_*.md"))
     return [p.read_text(encoding="utf-8") for p in paths]
 
 

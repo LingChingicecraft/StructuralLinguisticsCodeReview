@@ -17,14 +17,13 @@ if str(ROOT) not in sys.path:
 
 from tests.smoke import harness  # noqa: E402
 
-FIXTURE_STEMS = [
-    "clean",
-    "contract_mismatch",
-    "undeclared_reliance",
-    "external_ref",
-    "defined_weird",
-]
-REPORTS = {stem: harness.reports_for(Path(stem + ".lua")) for stem in FIXTURE_STEMS}
+FIXTURES = harness.discover_fixtures()
+
+# 按夹具文件收集报告（含语言后缀）；同时按 stem 聚合，供各预期信号测试跨语言断言。
+REPORTS_BY_FILE = {fx: harness.reports_for(fx) for fx in FIXTURES}
+REPORTS = {}
+for _fx, _reports in REPORTS_BY_FILE.items():
+    REPORTS.setdefault(_fx.stem, []).extend(_reports)
 
 SUMMARY_RE = re.compile(
     r"必改（P0）[:：]\s*(\d+).*?"
@@ -74,21 +73,21 @@ def fingerprints(report: str) -> list[str]:
 
 class TestStructure(unittest.TestCase):
     def test_every_fixture_has_report(self):
-        for stem, reports in REPORTS.items():
-            self.assertTrue(reports, f"{stem} 没有报告；请先运行 dump_outputs.py")
+        for fx, reports in REPORTS_BY_FILE.items():
+            self.assertTrue(reports, f"{fx.name} 没有报告；请先运行 dump_outputs.py")
 
     def test_every_report_has_summary(self):
-        for stem, reports in REPORTS.items():
+        for fx, reports in REPORTS_BY_FILE.items():
             for i, report in enumerate(reports):
                 self.assertIsNotNone(
-                    counts(report), f"{stem} 第 {i} 份报告缺少分级汇总行"
+                    counts(report), f"{fx.name} 第 {i} 份报告缺少分级汇总行"
                 )
 
     def test_zero_fingerprints(self):
-        for stem, reports in REPORTS.items():
+        for fx, reports in REPORTS_BY_FILE.items():
             for i, report in enumerate(reports):
                 self.assertEqual(
-                    fingerprints(report), [], f"{stem} 第 {i} 份命中指纹"
+                    fingerprints(report), [], f"{fx.name} 第 {i} 份命中指纹"
                 )
 
 

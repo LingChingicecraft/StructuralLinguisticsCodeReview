@@ -24,6 +24,51 @@ DEFAULT_MAX_CALLS = 20
 DEFAULT_TIMEOUT = 240
 DEFAULT_RETRIES = 2
 
+# 夹具扩展名 → Markdown 代码块语言标签。
+# 夹具语言不再写死为 Lua：新增语言时只需在这里登记扩展名。
+EXTENSION_TO_LANGUAGE = {
+    ".lua": "lua",
+    ".go": "go",
+    ".rs": "rust",
+    ".c": "c",
+    ".h": "c",
+    ".py": "python",
+    ".js": "javascript",
+    ".ts": "typescript",
+    ".java": "java",
+    ".cs": "csharp",
+    ".fs": "fsharp",
+}
+
+# 夹具发现时接受的扩展名集合。
+FIXTURE_EXTENSIONS = tuple(EXTENSION_TO_LANGUAGE)
+
+
+def code_language(fixture: Path) -> str:
+    """按扩展名返回代码块语言标签；未知扩展名返回空串（仍渲染为代码块）。"""
+    return EXTENSION_TO_LANGUAGE.get(fixture.suffix.lower(), "")
+
+
+def discover_fixtures(path: Path) -> list[Path]:
+    """发现夹具：文件则直接返回，目录则递归扫描已知扩展名。"""
+    if path.is_file():
+        return [path]
+    return sorted(
+        p
+        for p in path.rglob("*")
+        if p.is_file() and p.suffix.lower() in FIXTURE_EXTENSIONS
+    )
+
+
+def artifact_stem(fixture: Path) -> str:
+    """夹具的报告文件前缀：含扩展名，避免不同语言的同名夹具互相覆盖。"""
+    return f"{fixture.stem}_{fixture.suffix.lstrip('.')}"
+
+
+def safe_model_name(model: str) -> str:
+    """把模型名转成可安全用于文件名的形式。"""
+    return re.sub(r"[^A-Za-z0-9._-]", "_", model)
+
 
 def build_prompt(skill_dir: Path, fixture: Path) -> list[dict]:
     """拼 SKILL 树 + fixture 语料，作为冷启动提示词。"""
@@ -40,7 +85,7 @@ def build_prompt(skill_dir: Path, fixture: Path) -> list[dict]:
     user = (
         "评审对象如下（这是本轮唯一语料）：\n\n"
         f"文件：{fixture.name}\n"
-        f"```lua\n{code}\n```\n\n"
+        f"```{code_language(fixture)}\n{code}\n```\n\n"
         "请按技能要求输出完整评审报告。"
     )
     return [
@@ -123,7 +168,7 @@ def run_fixture(
     messages = build_prompt(skill_dir, fixture)
     out_dir.mkdir(parents=True, exist_ok=True)
     paths: list[Path] = []
-    safe_model = re.sub(r"[^A-Za-z0-9._-]", "_", model)
+    safe_model = safe_model_name(model)
     for i in range(attempts):
         content = call_llm(
             messages,
@@ -133,7 +178,7 @@ def run_fixture(
             timeout=timeout,
             retries=retries,
         )
-        path = out_dir / f"{fixture.stem}_{safe_model}_{i}.md"
+        path = out_dir / f"{artifact_stem(fixture)}_{safe_model}_{i}.md"
         path.write_text(content, encoding="utf-8")
         paths.append(path)
     return paths
@@ -153,7 +198,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     fixture_arg = Path(args.fixtures)
-    fixtures = [fixture_arg] if fixture_arg.is_file() else sorted(fixture_arg.glob("*.lua"))
+    fixtures = discover_fixtures(fixture_arg)
     if not fixtures:
         print(f"未找到 fixture：{args.fixtures}", file=sys.stderr)
         return 1
