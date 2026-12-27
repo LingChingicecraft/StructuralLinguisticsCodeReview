@@ -92,62 +92,52 @@ class TestStructure(unittest.TestCase):
 
 
 class TestExpectedSignals(unittest.TestCase):
-    def test_clean_zero_p0_p1(self):
-        reports = REPORTS.get("clean", [])
-        self.assertTrue(reports, "clean 没有报告")
+    """按夹具文件逐个断言，不跨语言合并报告。
 
+    同一 stem 的 Lua 与 Go 夹具各自独立验证：这样某语言失败不会被另一语言
+    的通过掩盖，跨语言通用性才是逐语言可证伪的。
+    """
+
+    def _each(self, stem, predicate, message):
+        fixtures = [fx for fx in FIXTURES if fx.stem == stem]
+        self.assertTrue(fixtures, f"没有找到 {stem} 夹具")
+        for fx in fixtures:
+            reports = REPORTS_BY_FILE.get(fx, [])
+            self.assertTrue(reports, f"{fx.name} 没有报告")
+            self.assertTrue(
+                harness.majority(reports, predicate),
+                f"{fx.name}: {message}",
+            )
+
+    def test_clean_zero_p0_p1(self):
         def ok(r):
             c = counts(r)
             return c is not None and c[0] == 0 and c[1] == 0
 
-        self.assertTrue(
-            harness.majority(reports, ok),
-            "clean 预期 P0=0 且 P1=0",
-        )
+        self._each("clean", ok, "预期 P0=0 且 P1=0")
 
     def test_contract_mismatch_has_p0_with_pair(self):
-        reports = REPORTS.get("contract_mismatch", [])
-        self.assertTrue(reports, "contract_mismatch 没有报告")
-
         def ok(r):
             c = counts(r)
             return c is not None and c[0] >= 1 and "矛盾对" in r
 
-        self.assertTrue(
-            harness.majority(reports, ok),
-            "contract_mismatch 预期 P0≥1 且附矛盾对",
-        )
+        self._each("contract_mismatch", ok, "预期 P0≥1 且附矛盾对")
 
     def test_undeclared_reliance_has_p1_with_evidence(self):
-        reports = REPORTS.get("undeclared_reliance", [])
-        self.assertTrue(reports, "undeclared_reliance 没有报告")
-
         def ok(r):
             c = counts(r)
             return c is not None and c[1] >= 1 and "依赖证据" in r
 
-        self.assertTrue(
-            harness.majority(reports, ok),
-            "undeclared_reliance 预期 P1≥1 且附依赖证据",
-        )
+        self._each("undeclared_reliance", ok, "预期 P1≥1 且附依赖证据")
 
     def test_external_ref_has_p2_or_outside_mark(self):
-        reports = REPORTS.get("external_ref", [])
-        self.assertTrue(reports, "external_ref 没有报告")
-
         def ok(r):
             c = counts(r)
             return (c is not None and c[2] >= 1) or "语料外，未核验" in r
 
-        self.assertTrue(
-            harness.majority(reports, ok),
-            "external_ref 预期 P2 或标记语料外未核验",
-        )
+        self._each("external_ref", ok, "预期 P2 或标记语料外未核验")
 
     def test_defined_weird_has_p3_and_no_undefined(self):
-        reports = REPORTS.get("defined_weird", [])
-        self.assertTrue(reports, "defined_weird 没有报告")
-
         def ok(r):
             c = counts(r)
             return (
@@ -156,10 +146,7 @@ class TestExpectedSignals(unittest.TestCase):
                 and "未定义" not in p3_section(r)
             )
 
-        self.assertTrue(
-            harness.majority(reports, ok),
-            "defined_weird 预期 P3≥1 且全文不出现“未定义”",
-        )
+        self._each("defined_weird", ok, "预期 P3≥1 且 P3 节不出现“未定义”")
 
 
 if __name__ == "__main__":

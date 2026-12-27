@@ -123,12 +123,13 @@ module Parse =
         |> Option.map (fun v -> { File = ""; Location = ""; Quote = v })
 
     /// 解析改哪边。只接受 output.md 规定的三个取值：实现 / 契约 / 都改。
-    /// 取值后可附说明（如 `都改（建议...）`）：只取开头第一个词，忽略后续说明。
+    /// 取值后可附说明（如 `都改（建议...）` 或 `契约：将...`）：只取开头第一个词，
+    /// 以空白、括号或冒号/逗号截断，忽略后续说明。
     let private parseFixSide (v: string) : FixSide option =
         let head =
             v.Trim()
             |> fun s ->
-                let cut = s.IndexOfAny([| '（'; '('; ' '; '\t' |])
+                let cut = s.IndexOfAny([| '（'; '('; ' '; '\t'; '：'; ':'; '，'; ',' |])
                 if cut >= 0 then s.Substring(0, cut) else s
         match head with
         | "实现" -> Some Implementation
