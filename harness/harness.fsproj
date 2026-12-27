@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- 验弹室：F# 语法侧。只解析 artifacts/ 与内联样例，不调用 LLM。 -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <!-- 可执行：直接跑 Expecto 测试入口 -->
+    <OutputType>Exe</OutputType>
+    <GenerateProgramFile>false</GenerateProgramFile>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- F# 编译顺序即依赖顺序：Types → Parse → Fingerprints → Tests -->
+    <Compile Include="Types.fs" />
+    <Compile Include="Parse.fs" />
+    <Compile Include="Fingerprints.fs" />
+    <Compile Include="Tests.fs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Expecto：测试框架；FsCheck：性质测试 -->
+    <PackageReference Include="Expecto" Version="11.1.1" />
+    <PackageReference Include="Expecto.FsCheck" Version="11.1.1" />
+    <PackageReference Include="FsCheck" Version="3.6.1" />
+  </ItemGroup>
+
+</Project>

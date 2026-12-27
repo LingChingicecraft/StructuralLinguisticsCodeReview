@@ -1,4 +1,6 @@
-﻿/DeveloperDocuments/
+/DeveloperDocuments/
 /artifacts/
 __pycache__/
 *.pyc
+bin/
+obj/
