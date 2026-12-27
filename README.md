@@ -275,5 +275,8 @@ FP-4 汇总行与条目数不一致只在 F# 侧检测。
 
 ## 许可
 
-文本部分按 [CC BY-NC 4.0](LICENSE-CC-BY-NC-4.0.md)。`LICENSE` 是仓库原有的
-AGPL-3.0，尚未与文本许可统一，待定。
+- **文本**（`SKILL.md`、`references/`、`examples/`、`PROMPT.md`、`CHANGELOG.md`、
+  `README.md`、`StructuralLinguisticsForLLM.md` 等 Markdown 文档）：
+  [CC BY-NC 4.0](LICENSE-CC-BY-NC-4.0.md)。
+- **代码**（`py_glue/`、`harness/`、`tests/`、`run.sh` 等）：
+  [AGPL-3.0](LICENSE)。
