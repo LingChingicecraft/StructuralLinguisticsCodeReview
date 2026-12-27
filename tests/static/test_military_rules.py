@@ -29,6 +29,11 @@ KPI_NEGATIONS = ("不设", "没有", "禁止", "不得", "无")
 ARCHETYPE_HEADING = re.compile(r"^###\s+([A-G])\s*型[·.、]", re.MULTILINE)
 REQUIRED_ELEMENTS = ("画像：", "话术：", "死因：", "放行条件：")
 
+# G 型豁免"话术"要素：G 型的话术就是被复述的已签字注释原文本身，
+# 没有一句独立的口头禅可写；强补一句会造出不属于它的识别特征。
+# 豁免条件只针对"话术就是签字原文本身"的类型，不是"懒得补"。
+EXEMPT_TYPES = {"G": ("话术：",)}
+
 
 def _skill_text() -> str:
     return SKILL_MD.read_text(encoding="utf-8")
@@ -84,7 +89,10 @@ class TestReferenceIntegrity(unittest.TestCase):
             start = m.start()
             end = headings[i + 1].start() if i + 1 < len(headings) else len(text)
             section = text[start:end]
+            exempt = EXEMPT_TYPES.get(m.group(1), ())
             for elem in REQUIRED_ELEMENTS:
+                if elem in exempt:
+                    continue
                 self.assertIn(
                     elem,
                     section,
